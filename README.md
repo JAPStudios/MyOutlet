@@ -1,47 +1,45 @@
-# MyOutlet
+# Git Integration & Wix CLI <img align="left" src="https://user-images.githubusercontent.com/89579857/185785022-cab37bf5-26be-4f11-85f0-1fac63c07d3b.png">
 
-MyOutlet is an audiovisual publishing, streaming and creator platform. Its scope includes creator channels, on-demand and live media, live chat, viewer chat reports, creator timeouts and bans, search, moderation, content ratings, creator tools and audience song requests.
+This repo is part of Git Integration & Wix CLI, a set of tools that allows you to write, test, and publish code for your Wix site locally on your computer. 
 
-## Current repository structure
+Connect your site to GitHub, develop in your favorite IDE, test your code in real time, and publish your site from the command line.
 
-The Wix Velo site source is under `src/`. The browser extension files at the repository root are a separate legacy companion and are not the streaming service. The `upstream/` paths are pinned Git submodule entries; they are not imported application source.
+## Set up this repository in your IDE
+This repo is connected to a Wix site. That site tracks this repo's default branch. Any code committed and pushed to that branch from your local IDE appears on the site.
 
-## Backend catalogue and creator workflows
+Before getting started, make sure you have the following things installed:
+* [Git](https://git-scm.com/download)
+* [Node](https://nodejs.org/en/download/), version 14.8 or later.
+* [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) or [yarn](https://yarnpkg.com/getting-started/install)
+* An SSH key [added to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
 
-The backend service layer includes `src/backend/catalog.jsw` for creator discovery, published catalogue browsing and search with category, tag, rating, type and language filters, creator profiles with avatars, banners and social links, channel management, submissions, moderation and channel-scoped single or ordered multi-song requests. `src/backend/viewer.jsw` handles watchlists, playback progress, creator follows, followed-creator feeds, member-selected content-rating preferences and creator playback analytics. `src/backend/media.jsw` handles private MP4 uploads and published-video playback URLs. `src/backend/reports.jsw` handles member reports and owner-only moderation. `src/backend/engagement.jsw` handles media likes, comments, site-owner moderation and creator-channel comment moderation. `src/backend/playlists.jsw` handles creator-owned playlists and ordered media items. `src/backend/notifications.jsw` provides private notification inboxes for new follows, comments, song requests and followed creators starting live streams. `src/backend/rights.jsw` manages creator rights declarations, owner review, expiry checks and publication/playback gating. `src/backend/liveStreams.jsw` manages creator-owned RTMPS sessions and public live-stream discovery and playback lookup. `src/backend/liveChat.jsw` provides live-session chat reads, authenticated posting, rate limiting, creator/site-owner moderation, viewer reports and creator-channel bans and timeouts. `src/backend/http-functions.js` authorizes MediaMTX publishing and HLS reads. `src/backend/ratingPreferences.js` applies member-selected rating filters. `src/backend/events.js` records upload completion and video-transcoding readiness. The reusable front-end uploader in `src/public/mediaUpload.js` sends MP4 files to the signed upload URL and reports byte-level progress; the returned upload-session ID can then be passed to `submitContent` after the session reaches `ready`. See [CMS_COLLECTIONS.md](CMS_COLLECTIONS.md) for the required Wix CMS collection fields and access controls.
+To set up your local environment and start coding locally, do the following:
 
-Current MyOutlet site state:
-1. The 20 custom CMS collections documented in `CMS_COLLECTIONS.md` have been created on the MyOutlet site.
-2. Their direct collection permissions are set to `ADMIN`; application-level public, member and site-owner access is controlled by `src/backend/permissions.json`.
-3. `wix.config.json` contains the existing MyOutlet Wix site ID. This is a project binding only; it does not by itself prove that Wix Editor's Velo GitHub Integration app is connected to this repository. That integration state has not been independently verified. Wix's documented GitHub Actions publishing flow requires the site to be integrated with GitHub first, then requires the repository secret `WIX_CLI_API_KEY` with the Wix permission **Wix CLI for Sites - Git Integration**. The configured workflow uses the documented Wix CLI login and publish commands, but the latest attempt stopped at its credential check because the secret was empty. No Wix publish was attempted in that run.
-4. The automated source-contract check is available as `npm test`; the homepage bridge, live-chat interface and creator studio have been committed and the Wix site has been published, but live visitor-session behavior still requires runtime verification; the live-chat, live-chat-report and live-chat-ban collections have been created on the MyOutlet site; all chat-report and chat-ban query indexes are active.
+1. Open your terminal and navigate to where you want to store the repo.
+1. Clone the repo by running `git clone <your-repository-url>`.
+1. Navigate to the repo's directory by running `cd <directory-name>`.
+1. Install the repo's dependencies by running `npm install` or `yarn install`.
+1. Install the Wix CLI by running `npm install -g @wix/cli` or `yarn global add @wix/cli`.  
+   Once you've installed the CLI globally, you can use it with any Wix site's repo.
 
-## Visitor-facing homepage
+For more information, see [Setting up Git Integration & Wix CLI](https://support.wix.com/en/article/velo-setting-up-git-integration-wix-cli-beta).
 
-The existing Wix homepage has an enabled custom embed that loads `src/public/myoutlet-app.js` from the Railway frontend-asset service connected to this repository's `main` branch. The service returns the file as `application/javascript`; the embed retains jsDelivr and raw GitHub fallbacks and displays a diagnostic notice if the application does not mount. This is a GitHub-to-Railway-to-Wix frontend delivery path, not Wix Editor's native Velo GitHub Integration. A Chromium browser test now confirms the published homepage renders at desktop size and at a 412-pixel Pixel 7 viewport, with no horizontal overflow or page-level JavaScript errors. The repository's frontend source implements a media discovery catalogue, title/description/category search, video/audio and creator-rating filters, a live-broadcast section, public creator profiles and a media player. The repository's `src/pages/Home.c1dmp.js` contains the Velo page-code bridge intended to connect the custom homepage to the Velo web modules for catalogue browsing, creator discovery, live-stream discovery and playback. Its synchronization with the published Wix site through the native Velo GitHub Integration has not been verified. The live player also connects to the live-chat web module for message retrieval, signed-in posting and viewer reporting. The creator studio connects channel profile editing, MP4 uploads, media submissions, worldwide distribution-rights declarations, creator analytics, live-stream session creation and live song-queue moderation to the existing Velo web modules. The member library connects Wix member sign-in, creator follows and unfollows, watchlist saves, resume playback, continue-watching progress and persisted content-rating preferences. The media player connects likes, comments, content reporting and playlist additions to the backend. The member library includes playlist creation and management plus notification reading. A site-owner moderation area exposes pending rights declarations, media-review decisions, pending comment review, live-chat report resolution and content-report resolution; creator channels can also moderate comments on their own media; publication remains blocked until the backend confirms valid distribution rights. Uploaded videos remain private while Wix processes them and cannot be submitted until the upload session is ready. Live-stream creation requires the RTMPS and HLS service secrets described in [LIVE_STREAMING.md](LIVE_STREAMING.md), plus the required media-rights review before a stream can become public. Creator-supplied ratings are classifications and viewer filters; they are not identity or age verification.
+## Write Velo code in your IDE
+Once your repo is set up, you can write code in it as you would in any other non-Wix project. The repo's file structure matches the [public](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#public), [backend](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#backend), and [page code](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#page-code) sections in Editor X.
 
-The public HTTP functions return only published media with current worldwide rights records, active live sessions and public creator-profile fields. Wix-hosted uploaded videos use Wix-generated playback URLs; externally hosted media must use HTTPS. The application does not fabricate catalogue items when no published content is available.
+Learn more about [this repo's file structure](https://support.wix.com/en/article/velo-understanding-your-sites-github-repository-beta).
 
-## Functional boundaries
+## Test your code with the Local Editor
+The Local Editor allows you test changes made to your site in real time. The code in your local IDE is synced with the Local Editor, so you can test your changes before committing them to your repo. You can also change the site design in the Local Editor and sync it with your IDE.
 
-The current media workflow accepts private MP4 uploads into the Wix Media Manager, waits for Wix's video-transcoding event, and returns HLS or DASH playback URLs for published uploaded videos. Creator live sessions use RTMPS ingest through MediaMTX and authenticated HLS playback, with rights review and content moderation gating. Live chat is tied to an active, rights-cleared stream, is rate-limited to five messages per member per ten seconds, and supports creator-channel and site-owner moderation. Members can report chat messages; reports are private to the reporter and site owners, rate-limited, and reviewable through the owner-only moderation methods. Channel owners can also issue temporary timeouts or permanent chat bans and lift them. Because geographic access controls are not implemented, rights verification currently accepts worldwide distribution declarations only. The repository now includes a public playback path for published media and a basic scheduled Wix/CMS availability check. It does not yet provide public VOD archival/import, adaptive-bitrate transcoding, a custom CDN, verified age checks, payment processing or monitoring of the separate RTMPS/HLS streaming service. Content-rating preferences are viewer-selected filters, not age verification. Creator analytics report playback starts, bounded client-reported watch time and completions; they are not audited audience measurements. The chat-report workflow and creator ban/timeout methods are committed in the repository.
+Start the Local Editor by navigating to this repo's directory in your terminal and running `wix dev`.
 
-No payment is collected by the current backend. Song requests are queued as metadata only, scoped to one active live session, limited to 50 pending requests per stream and five per viewer; ending the stream cancels its remaining queue. They do not charge viewers and are not yet connected to NoiseGround song search or paid request checkout. No third-party media is licensed by the presence of a URL or catalogue record.
+For more information, see [Working with the Local Editor](https://support.wix.com/en/article/velo-working-with-the-local-editor-beta).
 
-See [LIVE_STREAMING.md](LIVE_STREAMING.md) for the MediaMTX ingest/playback service and its Wix secrets.
+## Preview and publish with the Wix CLI
+The Wix CLI is a tool that allows you to work with your site locally from your computer's terminal. You can use it to build a preview version of your site and publish it. You can also use the CLI to install [approved npm packages](https://support.wix.com/en/article/velo-working-with-npm-packages) to your site.
 
-## MyOutlet employment and operating capacity
+Learn more about [working with the Wix CLI](https://support.wix.com/en/article/velo-working-with-the-wix-cli-beta).
 
-MyOutlet's staffing scope includes paid software-engineering personnel and paid platform-operations personnel. Engineering work covers the application, backend services, integrations, security and ongoing software maintenance. Platform operations cover the reliability and day-to-day operation of media delivery, streaming, storage, moderation systems and member-facing platform services. These are MyOutlet roles and belong in its own development, staffing and operating requirements. This repository does not assign headcount, compensation rates or hiring dates without an approved staffing plan.
-
-## Upstream code
-
-See [UPSTREAM_COMPONENTS.md](UPSTREAM_COMPONENTS.md) for the upstream repository inventory and license notes. A Git submodule entry records a pinned commit; it does not copy source files into the MyOutlet application.
-
-## Availability monitoring
-
-The public `/_functions/health` endpoint checks that the Wix backend can read the media and live-stream CMS collections. The scheduled GitHub Actions monitor checks this endpoint every five minutes and fails when the site or its CMS read path is unavailable. This is an uptime/readiness check for the Wix application; it does not certify the separate RTMPS/HLS streaming host, payment processing or media-delivery performance.
-
-## Source validation
-
-Run `node scripts/validate-backend.js` (or `npm test`) to check that all exported backend web methods have explicit permissions, private collections are documented, and the MyOutlet site binding, media event/uploader wiring and feature modules remain consistent. GitHub Actions syntax-checks every Velo JavaScript source file and validates every exported web method against the documented collections on relevant pushes and pull requests.
+## Invite contributors to work with you
+Git Integration & Wix CLI extends Editor X's [concurrent editing](https://support.wix.com/en/article/editor-x-about-concurrent-editing) capabilities. Invite other developers as collaborators on your [site](https://support.wix.com/en/article/inviting-people-to-contribute-to-your-site) and your [GitHub repo](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-access-to-your-personal-repositories/inviting-collaborators-to-a-personal-repository). Multiple developers can work on a site's code at once.
