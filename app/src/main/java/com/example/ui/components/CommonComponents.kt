@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -20,13 +21,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.example.R
 import com.example.data.CreatorChannel
 import com.example.data.MediaItem
 import com.example.data.Validation
 import com.example.ui.theme.*
+import kotlin.math.abs
+
+private val avatarPalette = listOf(
+    Color(0xFF1F6E8C), Color(0xFF7B3F61), Color(0xFF2E7D5B),
+    Color(0xFF9A5B25), Color(0xFF4B4E8D), Color(0xFF8C3B3B),
+    Color(0xFF2A6F6B), Color(0xFF5D6D2D)
+)
+
+private val thumbTintOverlays = listOf(
+    Color(0x2200B8D4), Color(0x26D81B60), Color(0x22FFAB00),
+    Color(0x2243A047), Color(0x267C4DFF), Color(0x22EF5350)
+)
 
 @DrawableRes
 fun thumbnailDrawableFor(key: String): Int = when (key.lowercase()) {
@@ -58,7 +73,87 @@ fun MyOutletImage(
 }
 
 /**
- * YouTube-style brand lockup: compact rounded red/mint play badge + bold tight MyOutlet wordmark
+ * Distinct circular creator avatar badge (clean initials on rich YouTube-like color ring).
+ */
+@Composable
+fun CreatorAvatar(
+    name: String,
+    seed: String = name,
+    size: Dp = 36.dp,
+    modifier: Modifier = Modifier
+) {
+    val color = avatarPalette[abs(seed.hashCode()) % avatarPalette.size]
+    val initials = name
+        .split(" ", "_", "&")
+        .filter { it.isNotBlank() && it.first().isLetterOrDigit() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifEmpty { "M" }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(color),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initials,
+            color = Color.White,
+            fontSize = (size.value * 0.36f).sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Sleek YouTube-proportioned chip (32dp visual height) wrapped in a 48dp minimum touch target box
+ * so Compose does NOT stretch the visible chip into a chunky 48dp block.
+ */
+@Composable
+fun YouTubeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    testTag: String? = null,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .clickable(onClick = onClick)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = if (selected) MoChipActive else MoPanel2,
+            modifier = Modifier.height(32.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 12.dp)
+            ) {
+                leadingIcon?.invoke()
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
+                    ),
+                    color = if (selected) MoChipOnActive else MoText,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Authentic YouTube-style brand lockup: red rounded play badge + bold tight MyOutlet wordmark.
  */
 @Composable
 fun BrandWordmark(modifier: Modifier = Modifier) {
@@ -77,13 +172,16 @@ fun BrandWordmark(modifier: Modifier = Modifier) {
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(15.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
         Text(
             text = "MyOutlet",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            letterSpacing = (-0.8).sp,
             color = MoText
         )
     }
@@ -124,9 +222,9 @@ fun StatusPill(
 }
 
 /**
- * Authentic YouTube-style full-bleed video feed item:
- * Edge-to-edge 16:9 thumbnail + bottom-right duration or red LIVE badge +
- * compact 36dp circular avatar + 2-line title + single metadata line + 3-dot overflow menu.
+ * Pixel-accurate YouTube mobile video feed item:
+ * Edge-to-edge 16:9 thumbnail + subtle mood tint + bottom-right duration or red LIVE badge +
+ * compact 36dp circular avatar + bold 2-line title + single muted metadata line + 3-dot menu.
  */
 @Composable
 fun YouTubeVideoItem(
@@ -142,6 +240,7 @@ fun YouTubeVideoItem(
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val tintOverlay = thumbTintOverlays[abs(item.id.hashCode()) % thumbTintOverlays.size]
 
     Column(
         modifier = modifier
@@ -162,8 +261,20 @@ fun YouTubeVideoItem(
                 contentDescription = item.title,
                 modifier = Modifier.fillMaxSize()
             )
+            // Subtle per-video tint + vignette so reused local assets feel visually distinct
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to tintOverlay,
+                            0.6f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.42f)
+                        )
+                    )
+            )
 
-            // Bottom-right duration / LIVE badge (classic YouTube style)
+            // Bottom-right duration / LIVE badge
             if (isLive) {
                 Surface(
                     shape = RoundedCornerShape(4.dp),
@@ -177,11 +288,11 @@ fun YouTubeVideoItem(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Sensors,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
                         )
                         Text(
                             text = "LIVE",
@@ -220,16 +331,18 @@ fun YouTubeVideoItem(
                         ) {
                             Text(
                                 text = Validation.formatDuration(item.durationSeconds),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                ),
                                 color = Color.White,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                         }
                     }
                 }
             }
 
-            // Watch progress red bar along bottom edge (classic YouTube resume bar)
             if (progressFraction != null && progressFraction > 0f) {
                 LinearProgressIndicator(
                     progress = { progressFraction.coerceIn(0f, 1f) },
@@ -243,31 +356,30 @@ fun YouTubeVideoItem(
             }
         }
 
-        // Compact YouTube metadata row below thumbnail
+        // Metadata row flush like YouTube mobile
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 18.dp),
+                .padding(start = 12.dp, end = 2.dp, top = 12.dp, bottom = 16.dp),
             verticalAlignment = Alignment.Top
         ) {
             Box(
+                contentAlignment = Alignment.TopCenter,
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MoPanel2)
+                    .width(42.dp)
+                    .heightIn(min = 48.dp)
                     .clickable(enabled = channel != null && onChannelClick != null) {
                         if (channel != null) onChannelClick?.invoke(channel.handle)
                     }
             ) {
-                MyOutletImage(
-                    modelKeyOrUrl = channel?.avatarKey ?: item.thumbnailKey,
-                    contentDescription = channel?.name ?: "Creator avatar",
-                    modifier = Modifier.fillMaxSize()
+                CreatorAvatar(
+                    name = channel?.name ?: item.title,
+                    seed = channel?.id ?: item.id,
+                    size = 36.dp
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -275,7 +387,11 @@ fun YouTubeVideoItem(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp
+                    ),
                     color = MoText,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -293,7 +409,7 @@ fun YouTubeVideoItem(
                 ) {
                     Text(
                         text = metaParts.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = MoMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -369,9 +485,6 @@ fun YouTubeVideoItem(
     }
 }
 
-/**
- * Compact horizontal row video item (used in Up Next, History, Watchlist, Search results)
- */
 @Composable
 fun CompactVideoRow(
     item: MediaItem,
@@ -383,6 +496,7 @@ fun CompactVideoRow(
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val tintOverlay = thumbTintOverlays[abs(item.id.hashCode()) % thumbTintOverlays.size]
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -392,7 +506,7 @@ fun CompactVideoRow(
     ) {
         Box(
             modifier = Modifier
-                .width(148.dp)
+                .width(152.dp)
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
                 .background(MoPanel)
@@ -402,6 +516,7 @@ fun CompactVideoRow(
                 contentDescription = item.title,
                 modifier = Modifier.fillMaxSize()
             )
+            Box(modifier = Modifier.fillMaxSize().background(tintOverlay))
             if (isLive) {
                 Surface(
                     shape = RoundedCornerShape(3.dp),
@@ -454,7 +569,7 @@ fun CompactVideoRow(
         ) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp),
                 color = MoText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

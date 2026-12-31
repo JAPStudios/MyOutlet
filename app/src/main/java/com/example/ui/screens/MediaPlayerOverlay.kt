@@ -36,6 +36,7 @@ import com.example.data.Validation
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
 import com.example.ui.components.CompactVideoRow
+import com.example.ui.components.CreatorAvatar
 import com.example.ui.components.MyOutletImage
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
@@ -273,13 +274,10 @@ fun MediaPlayerOverlay(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                MyOutletImage(
-                                    modelKeyOrUrl = channel.avatarKey,
-                                    contentDescription = channel.name,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(MoPanel2)
+                                CreatorAvatar(
+                                    name = channel.name,
+                                    seed = channel.id,
+                                    size = 36.dp
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -300,17 +298,30 @@ fun MediaPlayerOverlay(
                                 }
                             }
                             if (!isOwnChannel) {
-                                Button(
-                                    onClick = { viewModel.toggleFollow(channel.id) },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isSubscribed) MoPanel2 else MoChipActive,
-                                        contentColor = if (isSubscribed) MoText else MoChipOnActive
-                                    ),
-                                    shape = RoundedCornerShape(999.dp),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                    modifier = Modifier.testTag("subscribe_button")
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("subscribe_button")
+                                        .clickable { viewModel.toggleFollow(channel.id) }
                                 ) {
-                                    Text(if (isSubscribed) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (isSubscribed) MoPanel2 else MoChipActive,
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                        ) {
+                                            Text(
+                                                text = if (isSubscribed) "Subscribed" else "Subscribe",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                color = if (isSubscribed) MoText else MoChipOnActive,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -701,22 +712,26 @@ private fun ActionPill(
     onClick: () -> Unit,
     testTag: String
 ) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (highlighted) MoChipActive else MoPanel2,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .height(36.dp)
             .testTag(testTag)
             .clickable(onClick = onClick)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = if (highlighted) MoChipActive else MoPanel2,
+            modifier = Modifier.height(36.dp)
         ) {
-            Icon(icon, contentDescription = label, tint = if (highlighted) MoChipOnActive else MoText, modifier = Modifier.size(18.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = if (highlighted) MoChipOnActive else MoText, maxLines = 1)
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(icon, contentDescription = label, tint = if (highlighted) MoChipOnActive else MoText, modifier = Modifier.size(18.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (highlighted) MoChipOnActive else MoText, maxLines = 1)
+            }
         }
     }
 }

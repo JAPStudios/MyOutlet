@@ -24,7 +24,7 @@ private val myOutletFaqs = listOf(
     "How does live streaming work?" to
         "Creators request a live-stream session in Creator Studio. A session must be reviewed before it can go live. Streaming uses RTMPS ingest and HLS playback addresses.",
     "How do paid song requests work?" to
-        "Creators set a per-song price and payment instructions for each live stream. Viewers select tracks from NoiseGround, choose a payment method and submit a payment reference. The creator verifies receipt outside MyOutlet and confirms the batch before its songs enter the live queue. MyOutlet records the confirmation but does not collect or hold the payment.",
+        "Creators set a per-song price and payment instructions for each live stream. Viewers select tracks from SilentGround, choose a payment method and submit a payment reference. The creator verifies receipt outside MyOutlet and confirms the batch before its songs enter the live queue. MyOutlet records the confirmation but does not collect or hold the payment.",
     "Do viewers need an account?" to
         "Published media, live broadcasts and creator channels can be browsed publicly. A member account is required for following channels, saving media, commenting, playlists and joining live chat."
 )

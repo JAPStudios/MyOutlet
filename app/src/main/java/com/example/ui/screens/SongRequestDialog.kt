@@ -68,7 +68,7 @@ fun SongRequestDialog(
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Filled.Close, contentDescription = "Close song requests", tint = MoText)
                 }
-                Text("Request songs · NoiseGround", style = MaterialTheme.typography.titleLarge, color = MoText, modifier = Modifier.weight(1f))
+                Text("Request songs · SilentGround", style = MaterialTheme.typography.titleLarge, color = MoText, modifier = Modifier.weight(1f))
             }
 
             LazyColumn(
@@ -90,7 +90,7 @@ fun SongRequestDialog(
                 }
 
                 item {
-                    StudioCard(title = "Search NoiseGround") {
+                    StudioCard(title = "Search SilentGround") {
                         OutlinedTextField(
                             value = search,
                             onValueChange = { search = it },

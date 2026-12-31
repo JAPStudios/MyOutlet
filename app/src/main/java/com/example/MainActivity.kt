@@ -160,36 +160,54 @@ fun MyOutletApp(viewModel: MyOutletViewModel) {
                                     }) {
                                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search", tint = MoText)
                                     }
-                                    OutlinedTextField(
-                                        value = ui.searchQuery,
-                                        onValueChange = {
-                                            viewModel.updateSearch(it)
-                                            if (ui.activeTab != AppTab.DISCOVER) viewModel.selectTab(AppTab.DISCOVER)
-                                        },
-                                        placeholder = { Text("Search MyOutlet", color = MoMuted) },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(999.dp),
-                                        trailingIcon = {
-                                            if (ui.searchQuery.isNotEmpty()) {
-                                                IconButton(onClick = { viewModel.updateSearch("") }) {
-                                                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = MoMuted)
-                                                }
-                                            }
-                                        },
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = Color.Transparent,
-                                            unfocusedBorderColor = Color.Transparent,
-                                            focusedContainerColor = MoPanel2,
-                                            unfocusedContainerColor = MoPanel2,
-                                            focusedTextColor = MoText,
-                                            unfocusedTextColor = MoText
-                                        ),
+                                    Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
-                                            .padding(end = 8.dp)
-                                            .testTag("discover_search_input")
-                                    )
+                                            .padding(end = 10.dp)
+                                            .height(36.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(MoPanel2)
+                                            .padding(horizontal = 14.dp),
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                if (ui.searchQuery.isEmpty()) {
+                                                    Text(
+                                                        "Search MyOutlet",
+                                                        color = MoMuted,
+                                                        style = MaterialTheme.typography.bodyMedium
+                                                    )
+                                                }
+                                                androidx.compose.foundation.text.BasicTextField(
+                                                    value = ui.searchQuery,
+                                                    onValueChange = {
+                                                        viewModel.updateSearch(it)
+                                                        if (ui.activeTab != AppTab.DISCOVER) viewModel.selectTab(AppTab.DISCOVER)
+                                                    },
+                                                    singleLine = true,
+                                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MoText),
+                                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MoChipActive),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .testTag("discover_search_input")
+                                                )
+                                            }
+                                            if (ui.searchQuery.isNotEmpty()) {
+                                                Icon(
+                                                    Icons.Filled.Close,
+                                                    contentDescription = "Clear search",
+                                                    tint = MoMuted,
+                                                    modifier = Modifier
+                                                        .size(18.dp)
+                                                        .clickable { viewModel.updateSearch("") }
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             } else {
                                 Row(

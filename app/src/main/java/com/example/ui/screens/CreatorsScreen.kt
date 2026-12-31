@@ -28,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.Validation
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
+import com.example.ui.components.CreatorAvatar
 import com.example.ui.components.EmptyPanel
 import com.example.ui.components.MyOutletImage
+import com.example.ui.components.YouTubeChip
 import com.example.ui.components.YouTubeVideoItem
 import com.example.ui.theme.*
 
@@ -110,17 +112,14 @@ fun CreatorsScreen(
                                 }
                         ) {
                             Box(modifier = Modifier.size(56.dp)) {
-                                MyOutletImage(
-                                    modelKeyOrUrl = ch.avatarKey,
-                                    contentDescription = ch.name,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(MoPanel2)
-                                        .then(
-                                            if (selected) Modifier.border(2.dp, MoChipActive, CircleShape)
-                                            else Modifier
-                                        )
+                                CreatorAvatar(
+                                    name = ch.name,
+                                    seed = ch.id,
+                                    size = 56.dp,
+                                    modifier = Modifier.then(
+                                        if (selected) Modifier.border(2.dp, MoChipActive, CircleShape)
+                                        else Modifier
+                                    )
                                 )
                                 if (isFollowed) {
                                     Box(
@@ -176,13 +175,10 @@ fun CreatorsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    MyOutletImage(
-                        modelKeyOrUrl = ch.avatarKey,
-                        contentDescription = ch.name,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(MoPanel2)
+                    CreatorAvatar(
+                        name = ch.name,
+                        seed = ch.id,
+                        size = 48.dp
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(ch.name, style = MaterialTheme.typography.titleMedium, color = MoText)
@@ -214,38 +210,20 @@ fun CreatorsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (selectedChannelId == null) MoChipActive else MoPanel2,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .height(32.dp)
-                                .clickable { selectedChannelId = null }
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                                Text(
-                                    if (followedIds.isNotEmpty()) "Subscribed" else "All channels",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selectedChannelId == null) MoChipOnActive else MoText
-                                )
-                            }
-                        }
+                        YouTubeChip(
+                            label = if (followedIds.isNotEmpty()) "Subscribed" else "All channels",
+                            selected = selectedChannelId == null,
+                            onClick = { selectedChannelId = null }
+                        )
                     }
                     selectedChannelId?.let { id ->
                         channelMap[id]?.let { ch ->
                             item {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MoChipActive,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .height(32.dp)
-                                        .clickable { viewModel.openCreatorProfile(ch.handle) }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                                        Text("View ${ch.name}", style = MaterialTheme.typography.labelLarge, color = MoChipOnActive)
-                                    }
-                                }
+                                YouTubeChip(
+                                    label = "View ${ch.name}",
+                                    selected = true,
+                                    onClick = { viewModel.openCreatorProfile(ch.handle) }
+                                )
                             }
                         }
                     }
@@ -367,13 +345,10 @@ fun CreatorProfileOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        MyOutletImage(
-                            modelKeyOrUrl = channel.avatarKey,
-                            contentDescription = "${channel.name} avatar",
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MoPanel2)
+                        CreatorAvatar(
+                            name = channel.name,
+                            seed = channel.id,
+                            size = 64.dp
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(channel.name, style = MaterialTheme.typography.headlineMedium, color = MoText)

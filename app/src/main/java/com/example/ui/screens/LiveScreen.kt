@@ -8,7 +8,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -134,6 +136,62 @@ fun LiveScreen(
                     HorizontalDivider(color = MoLine)
                 }
             }
+        }
+        item {
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MoPanel,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .testTag("astralsync_schedule_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = MoAccent, modifier = Modifier.size(18.dp))
+                        Text(
+                            "AstralSync broadcast schedule",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MoText
+                        )
+                    }
+                    HorizontalDivider(color = MoLine)
+                    ScheduleRow("Daily Shorts", "16:00")
+                    ScheduleRow("Daily live stream", "02:00–04:00")
+                    ScheduleRow("VOD uploads", "00:00–09:00")
+                    ScheduleRow("Edited video", "Sat 12:00")
+                    ScheduleRow("AstralSync (TV-Y to TV-G)", "00:00–03:00")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleRow(label: String, window: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MoLeadText)
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MoPanel2
+        ) {
+            Text(
+                window,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MoText,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
         }
     }
 }

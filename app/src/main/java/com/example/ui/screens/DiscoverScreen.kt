@@ -20,6 +20,7 @@ import com.example.data.Validation
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
 import com.example.ui.components.EmptyPanel
+import com.example.ui.components.YouTubeChip
 import com.example.ui.components.YouTubeVideoItem
 import com.example.ui.theme.*
 
@@ -108,60 +109,31 @@ fun DiscoverScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items(categories) { cat ->
-                    val selected = selectedCategory == cat
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (selected) MoChipActive else MoPanel2,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .height(34.dp)
-                            .testTag("category_chip_${cat.lowercase().replace(' ', '_')}")
-                            .clickable { selectedCategory = cat }
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 12.dp)
-                        ) {
-                            Text(
-                                text = cat,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) MoChipOnActive else MoText,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                    YouTubeChip(
+                        label = cat,
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        testTag = "category_chip_${cat.lowercase().replace(' ', '_')}"
+                    )
                 }
 
                 // Compact Rating preference chip
                 item {
                     Box {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (ui.selectedRatingFilter != "all") MoHeroGlow else MoPanel2,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .height(34.dp)
-                                .testTag("rating_filter_chip")
-                                .clickable { showRatingMenu = true }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
+                        YouTubeChip(
+                            label = if (ui.selectedRatingFilter == "all") "Rating" else ui.selectedRatingFilter,
+                            selected = ui.selectedRatingFilter != "all",
+                            onClick = { showRatingMenu = true },
+                            leadingIcon = {
                                 Icon(
                                     Icons.Filled.Tune,
                                     contentDescription = "Rating filter",
-                                    tint = if (ui.selectedRatingFilter != "all") MoAccent else MoText,
+                                    tint = if (ui.selectedRatingFilter != "all") MoChipOnActive else MoText,
                                     modifier = Modifier.size(15.dp)
                                 )
-                                Text(
-                                    text = if (ui.selectedRatingFilter == "all") "Rating" else ui.selectedRatingFilter,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (ui.selectedRatingFilter != "all") MoAccent else MoText
-                                )
-                            }
-                        }
+                            },
+                            testTag = "rating_filter_chip"
+                        )
                         DropdownMenu(
                             expanded = showRatingMenu,
                             onDismissRequest = { showRatingMenu = false },

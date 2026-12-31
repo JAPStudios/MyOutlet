@@ -26,6 +26,7 @@ import com.example.ui.AppTab
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
 import com.example.ui.components.CompactVideoRow
+import com.example.ui.components.CreatorAvatar
 import com.example.ui.components.EmptyPanel
 import com.example.ui.components.MyOutletImage
 import com.example.ui.theme.*
@@ -114,23 +115,11 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MoHeroGlow),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (myChannel != null) {
-                        MyOutletImage(modelKeyOrUrl = myChannel.avatarKey, contentDescription = myChannel.name, modifier = Modifier.fillMaxSize())
-                    } else {
-                        Text(
-                            ui.db.activeRole.displayName.take(1).uppercase(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MoAccent
-                        )
-                    }
-                }
+                CreatorAvatar(
+                    name = myChannel?.name ?: ui.db.activeRole.displayName,
+                    seed = myChannel?.id ?: ui.db.activeRole.name,
+                    size = 64.dp
+                )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(ui.db.activeRole.displayName, style = MaterialTheme.typography.headlineMedium, color = MoText)
                     val handleLine = myChannel?.let { "@${it.handle} · View channel" } ?: ui.db.activeRole.label
@@ -454,21 +443,25 @@ private fun YouTubeActionChip(
     label: String,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = MoPanel2,
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .height(34.dp)
             .clickable(onClick = onClick)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MoPanel2,
+            modifier = Modifier.height(34.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = MoText, modifier = Modifier.size(16.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MoText)
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = MoText, modifier = Modifier.size(16.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MoText, maxLines = 1)
+            }
         }
     }
 }

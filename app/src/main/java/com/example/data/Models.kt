@@ -229,7 +229,7 @@ data class SongRequest(
     val creatorChannelId: String,
     val liveStreamId: String,
     val requesterMemberId: String,
-    val sourceService: String = "NoiseGround",
+    val sourceService: String = "SilentGround",
     val sourceTrackId: String,
     val paymentBatchId: String,
     val paymentAmountMinor: Long,
@@ -351,6 +351,7 @@ data class PlaybackProgress(
 
 @Serializable
 data class AppDatabaseState(
+    val seedVersion: Int = 1,
     val activeRole: SessionRole = SessionRole.CREATOR,
     val mediaItems: List<MediaItem> = emptyList(),
     val uploadSessions: List<MediaUploadSession> = emptyList(),

@@ -22,8 +22,10 @@ class MyOutletRepository(context: Context) {
         if (storeFile.exists()) {
             try {
                 val decoded = json.decodeFromString<AppDatabaseState>(storeFile.readText())
-                _state.value = decoded
-                return@withContext
+                if (decoded.seedVersion >= SeedData.CURRENT_VERSION) {
+                    _state.value = decoded
+                    return@withContext
+                }
             } catch (_: Exception) {
                 // Fall through to seed data if file was corrupted
             }
@@ -1037,7 +1039,7 @@ class MyOutletRepository(context: Context) {
                 creatorChannelId = stream.creatorChannelId,
                 liveStreamId = streamId,
                 requesterMemberId = memberId,
-                sourceService = "NoiseGround",
+                sourceService = "SilentGround",
                 sourceTrackId = track.trackId,
                 paymentBatchId = batchId,
                 paymentAmountMinor = stream.songRequestPriceMinor,
