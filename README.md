@@ -1,45 +1,29 @@
-# Git Integration & Wix CLI <img align="left" src="https://user-images.githubusercontent.com/89579857/185785022-cab37bf5-26be-4f11-85f0-1fac63c07d3b.png">
+# MyOutlet (Android)
 
-This repo is part of Git Integration & Wix CLI, a set of tools that allows you to write, test, and publish code for your Wix site locally on your computer. 
+Audiovisual publishing, live streaming, and creator channels platform built with **Kotlin**, **Jetpack Compose**, and **Material 3**. Rewritten from the imported `JAPStudios/MyOutlet` repository.
 
-Connect your site to GitHub, develop in your favorite IDE, test your code in real time, and publish your site from the command line.
+## Features
 
-## Set up this repository in your IDE
-This repo is connected to a Wix site. That site tracks this repo's default branch. Any code committed and pushed to that branch from your local IDE appears on the site.
+- **Discover**: Hero banner, search across titles/descriptions/categories/tags, format filters (All / Video / Audio), content-rating preference selector (`TV-Y` through `TV-MA` + `Unrated` toggle), rights-verified published catalog grid, pagination, and FAQ view.
+- **Media Player & Engagement**: Real **Media3 ExoPlayer** video/audio/HLS playback with resume position tracking, likes, watchlist saving, playlist management, comments with edit/delete (edits return to pending review), and content reporting.
+- **Live Broadcasts & Chat**: Active verified live streams, real-time live chat (500-char limit, control-char filtering, 5 messages / 10 seconds rate limit, report message, channel-owner message removal & member timeout/ban controls), and **NoiseGround** song requests with ordered queue, dynamic minor-unit pricing, and external payment-reference confirmation workflow.
+- **Creators**: Creator channel directory, search, full channel profile view with banner/avatar/links, follow/unfollow, and filtered published media.
+- **Library**: Continue watching progress bar, watchlist, following channels & feed, public/unlisted/private playlists with item reordering, and unread notifications feed.
+- **Creator Studio & Site Moderation**: Session role switcher (Guest / Member / Creator / Site owner), channel profile editor, media submission with Android zero-permission Photo Picker (`PickVisualMedia`) for MP4 selection, distribution rights declarations, creator analytics, live broadcast creation/ending, song-request payment batch confirmation, chat restriction management, and site-owner moderation queues for rights, submissions, content reports, live-chat reports, and pending comments.
 
-Before getting started, make sure you have the following things installed:
-* [Git](https://git-scm.com/download)
-* [Node](https://nodejs.org/en/download/), version 14.8 or later.
-* [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) or [yarn](https://yarnpkg.com/getting-started/install)
-* An SSH key [added to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
+## Architecture & Persistence
 
-To set up your local environment and start coding locally, do the following:
+- **UI**: Jetpack Compose + Material 3 (`Space Grotesk` & `Inter` bundled locally in `app/src/main/res/font/`), edge-to-edge layout, adaptive `NavigationBar` / `NavigationRail`, and custom adaptive launcher icon.
+- **State**: `MyOutletViewModel` + `StateFlow` with `collectAsStateWithLifecycle`.
+- **Storage**: `MyOutletRepository` persists all modeled collections locally to `filesDir/myoutlet_store.json` via `kotlinx.serialization`.
+- **Playback & Images**: Media3 ExoPlayer (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-ui`) and Coil 3 (`coil-compose`, `coil-network-okhttp`).
 
-1. Open your terminal and navigate to where you want to store the repo.
-1. Clone the repo by running `git clone <your-repository-url>`.
-1. Navigate to the repo's directory by running `cd <directory-name>`.
-1. Install the repo's dependencies by running `npm install` or `yarn install`.
-1. Install the Wix CLI by running `npm install -g @wix/cli` or `yarn global add @wix/cli`.  
-   Once you've installed the CLI globally, you can use it with any Wix site's repo.
+## Build
 
-For more information, see [Setting up Git Integration & Wix CLI](https://support.wix.com/en/article/velo-setting-up-git-integration-wix-cli-beta).
+- Android SDK 36, JDK 21, AGP 9.1.1, Gradle 9.3.1
+- Run `./gradlew :app:assembleDebug` to produce `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Write Velo code in your IDE
-Once your repo is set up, you can write code in it as you would in any other non-Wix project. The repo's file structure matches the [public](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#public), [backend](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#backend), and [page code](https://support.wix.com/en/article/velo-working-with-the-velo-sidebar#page-code) sections in Editor X.
+## Notes & Known Limitations
 
-Learn more about [this repo's file structure](https://support.wix.com/en/article/velo-understanding-your-sites-github-repository-beta).
-
-## Test your code with the Local Editor
-The Local Editor allows you test changes made to your site in real time. The code in your local IDE is synced with the Local Editor, so you can test your changes before committing them to your repo. You can also change the site design in the Local Editor and sync it with your IDE.
-
-Start the Local Editor by navigating to this repo's directory in your terminal and running `wix dev`.
-
-For more information, see [Working with the Local Editor](https://support.wix.com/en/article/velo-working-with-the-local-editor-beta).
-
-## Preview and publish with the Wix CLI
-The Wix CLI is a tool that allows you to work with your site locally from your computer's terminal. You can use it to build a preview version of your site and publish it. You can also use the CLI to install [approved npm packages](https://support.wix.com/en/article/velo-working-with-npm-packages) to your site.
-
-Learn more about [working with the Wix CLI](https://support.wix.com/en/article/velo-working-with-the-wix-cli-beta).
-
-## Invite contributors to work with you
-Git Integration & Wix CLI extends Editor X's [concurrent editing](https://support.wix.com/en/article/editor-x-about-concurrent-editing) capabilities. Invite other developers as collaborators on your [site](https://support.wix.com/en/article/inviting-people-to-contribute-to-your-site) and your [GitHub repo](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-access-to-your-personal-repositories/inviting-collaborators-to-a-personal-repository). Multiple developers can work on a site's code at once.
+- Backend Wix Velo web modules, MediaMTX RTMPS ingest server, and remote Wix CMS collections are replaced with a persistent local repository and realistic seed data.
+- Song-request payments remain reference-only records (no payment processing or banking SDKs are integrated).
