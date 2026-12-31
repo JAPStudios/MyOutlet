@@ -149,9 +149,11 @@ class MyOutletRepository(context: Context) {
         return saved
     }
 
-    suspend fun createUploadSession(fileName: String, sizeInBytes: Long): MediaUploadSession {
+    suspend fun createUploadSession(fileName: String, sizeInBytes: Long, fileUri: String): MediaUploadSession {
         val ownerId = requireMemberId()
         val cleanName = Validation.requiredText(fileName, "File name", 180)
+        val cleanUri = fileUri.trim()
+        require(cleanUri.isNotEmpty()) { "Selected video URI is missing." }
         val now = System.currentTimeMillis()
         val session = MediaUploadSession(
             id = newId("upl"),
@@ -160,7 +162,7 @@ class MyOutletRepository(context: Context) {
             mimeType = "video/mp4",
             mediaType = "video",
             status = "ready",
-            fileUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+            fileUrl = cleanUri,
             sizeInBytes = sizeInBytes.coerceAtLeast(1L),
             createdAt = now,
             uploadedAt = now,
@@ -199,7 +201,10 @@ class MyOutletRepository(context: Context) {
             uploadSessionId.isNotBlank() -> {
                 val session = s.uploadSessions.firstOrNull { it.id == uploadSessionId && it.ownerMemberId == ownerId }
                     ?: throw IllegalArgumentException("Upload session not found.")
-                session.fileUrl.ifBlank { "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" }
+                if (session.fileUrl.isBlank()) {
+                    throw IllegalArgumentException("Upload session has no media URI.")
+                }
+                session.fileUrl
             }
             mediaUrl.isNotBlank() -> Validation.validateHttpsUrl(mediaUrl, "Media URL")
             else -> throw IllegalArgumentException("Provide an HTTPS media URL or select an MP4 upload.")
@@ -941,7 +946,7 @@ class MyOutletRepository(context: Context) {
             id = mediaId,
             title = cleanTitle,
             description = cleanDesc,
-            mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+            mediaUrl = "",
             thumbnailKey = "live",
             contentType = "livestream",
             contentRating = contentRating,

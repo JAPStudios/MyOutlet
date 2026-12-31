@@ -257,8 +257,8 @@ class MyOutletViewModel(application: Application) : AndroidViewModel(application
         "Channel profile saved."
     }
 
-    fun recordPickedVideo(fileName: String, sizeBytes: Long, onReady: (MediaUploadSession) -> Unit) = runAction {
-        val session = repository.createUploadSession(fileName, sizeBytes)
+    fun recordPickedVideo(fileName: String, sizeBytes: Long, fileUri: String, onReady: (MediaUploadSession) -> Unit) = runAction {
+        val session = repository.createUploadSession(fileName, sizeBytes, fileUri)
         onReady(session)
         "MP4 upload session ready: ${session.fileName}"
     }

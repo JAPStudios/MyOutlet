@@ -185,11 +185,21 @@ fun DiscoverScreen(
                         .padding(16.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
+                    val hasAnyPublished = ui.db.mediaItems.any { it.status == "published" }
                     EmptyPanel(
-                        title = "No videos found",
-                        message = "Try another category, search term, or rating filter.",
+                        title = if (hasAnyPublished) "No videos found" else "No videos published yet",
+                        message = if (hasAnyPublished) {
+                            "Try another category, search term, or rating filter."
+                        } else {
+                            "Create a channel and submit media in Studio to populate your catalog."
+                        },
                         icon = {
-                            Icon(Icons.Filled.SearchOff, contentDescription = null, tint = MoMuted, modifier = Modifier.size(32.dp))
+                            Icon(
+                                if (hasAnyPublished) Icons.Filled.SearchOff else Icons.Filled.VideoLibrary,
+                                contentDescription = null,
+                                tint = MoMuted,
+                                modifier = Modifier.size(32.dp)
+                            )
                         }
                     )
                 }

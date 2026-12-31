@@ -111,10 +111,12 @@ fun MediaPlayerOverlay(
 
     val exoPlayer = remember(media.mediaUrl) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(ExoMediaItem.fromUri(Uri.parse(media.mediaUrl)))
-            prepare()
-            if (savedPosSec > 0 && liveStream == null) {
-                seekTo(savedPosSec * 1000L)
+            if (media.mediaUrl.isNotBlank()) {
+                setMediaItem(ExoMediaItem.fromUri(Uri.parse(media.mediaUrl)))
+                prepare()
+                if (savedPosSec > 0 && liveStream == null) {
+                    seekTo(savedPosSec * 1000L)
+                }
             }
             playWhenReady = false
         }
@@ -166,17 +168,30 @@ fun MediaPlayerOverlay(
                     )
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
                 }
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            player = exoPlayer
-                            useController = true
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                        }
-                    },
-                    update = { it.player = exoPlayer },
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (media.mediaUrl.isNotBlank()) {
+                    AndroidView(
+                        factory = { ctx ->
+                            PlayerView(ctx).apply {
+                                player = exoPlayer
+                                useController = true
+                                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            }
+                        },
+                        update = { it.player = exoPlayer },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No playback URL configured for this item yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MoMuted
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier

@@ -186,7 +186,7 @@ private fun SubmitMediaCard(ui: MyOutletUiState, viewModel: MyOutletViewModel) {
                     if (sizeIdx >= 0) size = cursor.getLong(sizeIdx)
                 }
             }
-            viewModel.recordPickedVideo(fileName, size) { session ->
+            viewModel.recordPickedVideo(fileName, size, uri.toString()) { session ->
                 pickedUploadId = session.id
                 pickedLabel = session.fileName
             }
