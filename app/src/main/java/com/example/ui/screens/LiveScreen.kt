@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -21,9 +20,7 @@ import com.example.data.Validation
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
 import com.example.ui.components.EmptyPanel
-import com.example.ui.components.MediaCard
-import com.example.ui.components.SectionHeader
-import com.example.ui.components.StatusPill
+import com.example.ui.components.YouTubeVideoItem
 import com.example.ui.theme.*
 
 @Composable
@@ -32,12 +29,11 @@ fun LiveScreen(
     viewModel: MyOutletViewModel,
     modifier: Modifier = Modifier
 ) {
-    val channelMap = remember(ui.db.creatorChannels) {
-        ui.db.creatorChannels.associateBy { it.id }
-    }
-    val mediaMap = remember(ui.db.mediaItems) {
-        ui.db.mediaItems.associateBy { it.id }
-    }
+    val channelMap = remember(ui.db.creatorChannels) { ui.db.creatorChannels.associateBy { it.id } }
+    val mediaMap = remember(ui.db.mediaItems) { ui.db.mediaItems.associateBy { it.id } }
+    val metricsMap = remember(ui.db.mediaMetrics) { ui.db.mediaMetrics.associateBy { it.mediaItemId } }
+    val memberId = ui.db.activeRole.memberId
+
     val liveStreams = remember(ui.db.liveStreams, ui.db.mediaItems, ui.selectedRatingFilter, ui.hideUnrated) {
         ui.db.liveStreams
             .filter { it.status == "live" }
@@ -51,23 +47,36 @@ fun LiveScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier
+            .fillMaxSize()
+            .background(MoBg),
+        contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
-            SectionHeader(
-                title = "Live now",
-                subtitle = "Approved broadcasts with verified worldwide rights and live chat."
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Filled.Sensors, contentDescription = null, tint = MoLiveRed, modifier = Modifier.size(20.dp))
+                Text("Live now", style = MaterialTheme.typography.titleLarge, color = MoText)
+                Text(
+                    "· ${liveStreams.size} broadcast${if (liveStreams.size == 1) "" else "s"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MoMuted
+                )
+            }
         }
 
         if (liveStreams.isEmpty()) {
             item {
                 EmptyPanel(
                     title = "No active broadcasts right now",
-                    message = "Start a live broadcast from Creator Studio or check back soon.",
-                    icon = { Icon(Icons.Filled.Sensors, contentDescription = null, tint = MoMuted, modifier = Modifier.size(36.dp)) }
+                    message = "Start a live broadcast from Studio or check back soon.",
+                    icon = { Icon(Icons.Filled.Sensors, contentDescription = null, tint = MoMuted, modifier = Modifier.size(36.dp)) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
         } else {
@@ -76,76 +85,53 @@ fun LiveScreen(
                 val channel = channelMap[stream.creatorChannelId]
                 val chatCount = ui.db.liveChatMessages.count { it.liveStreamId == stream.id && it.status == "published" }
                 val queueCount = ui.db.songRequests.count { it.liveStreamId == stream.id && it.status == "queued" }
+                val isSaved = memberId != null && ui.db.watchlist.any { it.memberId == memberId && it.mediaItemId == media.id }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MediaCard(
+                Column {
+                    YouTubeVideoItem(
                         item = media,
                         channel = channel,
+                        viewCount = metricsMap[media.id]?.playbackStarts ?: 0,
                         isLive = true,
+                        isSaved = isSaved,
+                        onSaveWatchlist = { viewModel.toggleWatchlist(media.id) },
                         onPlayClick = { viewModel.openLiveStream(stream.id) },
                         onChannelClick = { handle -> viewModel.openCreatorProfile(handle) }
                     )
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MoPanel,
-                        border = BorderStroke(1.dp, MoLine),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Button(
+                            onClick = { viewModel.openLiveStream(stream.id) },
+                            colors = ButtonDefaults.buttonColors(containerColor = MoChipActive, contentColor = MoChipOnActive),
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("watch_live_${stream.id}")
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Icon(Icons.Filled.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Watch & chat ($chatCount)")
+                        }
+                        if (stream.songRequestsEnabled) {
+                            FilledTonalButton(
+                                onClick = { viewModel.openSongRequests(stream.id) },
+                                colors = ButtonDefaults.filledTonalButtonColors(containerColor = MoPanel2, contentColor = MoText),
+                                shape = RoundedCornerShape(999.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("request_songs_${stream.id}")
                             ) {
-                                StatusPill(stream.protocol, containerColor = MoPanel2, contentColor = MoAccent)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Icon(Icons.Filled.ChatBubbleOutline, contentDescription = null, tint = MoMuted, modifier = Modifier.size(14.dp))
-                                    Text("$chatCount chat", style = MaterialTheme.typography.bodySmall, color = MoMuted)
-                                }
-                                if (stream.songRequestsEnabled) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MoAccent, modifier = Modifier.size(14.dp))
-                                        Text(
-                                            "${Validation.formatMinorAmount(stream.songRequestPriceMinor, stream.songRequestCurrency)} · $queueCount queued",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MoAccent
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = { viewModel.openLiveStream(stream.id) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = MoAccent, contentColor = MoOnAccent),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("watch_live_${stream.id}")
-                                ) {
-                                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Watch & chat")
-                                }
-                                if (stream.songRequestsEnabled) {
-                                    OutlinedButton(
-                                        onClick = { viewModel.openSongRequests(stream.id) },
-                                        border = BorderStroke(1.dp, MoLine),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MoText),
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.testTag("request_songs_${stream.id}")
-                                    ) {
-                                        Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MoAccent, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Request song")
-                                    }
-                                }
+                                Icon(Icons.Filled.MusicNote, contentDescription = null, tint = MoAccent, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Song queue ($queueCount)")
                             }
                         }
                     }
+                    HorizontalDivider(color = MoLine)
                 }
             }
         }

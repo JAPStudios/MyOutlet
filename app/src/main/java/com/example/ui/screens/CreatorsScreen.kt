@@ -1,11 +1,12 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,25 +14,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.Validation
 import com.example.ui.MyOutletUiState
 import com.example.ui.MyOutletViewModel
 import com.example.ui.components.EmptyPanel
-import com.example.ui.components.MediaCard
 import com.example.ui.components.MyOutletImage
-import com.example.ui.components.SectionHeader
+import com.example.ui.components.YouTubeVideoItem
 import com.example.ui.theme.*
 
+/**
+ * YouTube-style Subscriptions screen:
+ * Top circular channel avatar strip + "All" toggle + full-bleed edge-to-edge video feed from followed channels!
+ */
 @Composable
 fun CreatorsScreen(
     ui: MyOutletUiState,
@@ -39,144 +44,235 @@ fun CreatorsScreen(
     modifier: Modifier = Modifier
 ) {
     val memberId = ui.db.activeRole.memberId
+    val channelMap = remember(ui.db.creatorChannels) { ui.db.creatorChannels.associateBy { it.id } }
+    val metricsMap = remember(ui.db.mediaMetrics) { ui.db.mediaMetrics.associateBy { it.mediaItemId } }
+    val liveMediaIds = remember(ui.db.liveStreams) {
+        ui.db.liveStreams.filter { it.status == "live" }.map { it.mediaItemId }.toSet()
+    }
 
-    val filteredChannels = remember(ui.db.creatorChannels, ui.creatorSearchQuery) {
-        val term = ui.creatorSearchQuery.trim().lowercase().removePrefix("@")
-        ui.db.creatorChannels
-            .filter { ch ->
-                term.isEmpty() ||
-                    ch.name.lowercase().contains(term) ||
-                    ch.handle.lowercase().contains(term) ||
-                    ch.description.lowercase().contains(term)
+    var selectedChannelId by remember { mutableStateOf<String?>(null) }
+    var showAllDirectory by remember { mutableStateOf(false) }
+
+    val followedIds = remember(ui.db.creatorFollows, memberId) {
+        if (memberId == null) emptySet()
+        else ui.db.creatorFollows.filter { it.memberId == memberId }.map { it.creatorChannelId }.toSet()
+    }
+
+    val stripChannels = remember(ui.db.creatorChannels, followedIds) {
+        // Show subscribed channels first, then other channels so guest/new users see channels immediately
+        ui.db.creatorChannels.sortedByDescending { it.id in followedIds }
+    }
+
+    val feedItems = remember(ui.db.mediaItems, selectedChannelId, followedIds, ui.selectedRatingFilter, ui.hideUnrated) {
+        ui.db.mediaItems
+            .filter { it.status == "published" && Validation.isMediaRightsCurrent(it) }
+            .filter { Validation.isRatingWithinFilter(it.contentRating, ui.selectedRatingFilter, ui.hideUnrated) }
+            .filter { item ->
+                when {
+                    selectedChannelId != null -> item.creatorChannelId == selectedChannelId
+                    followedIds.isNotEmpty() -> item.creatorChannelId in followedIds
+                    else -> true
+                }
             }
-            .sortedBy { it.name }
+            .sortedByDescending { it.publishedAt ?: it.submittedAt }
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier
+            .fillMaxSize()
+            .background(MoBg),
+        contentPadding = PaddingValues(bottom = 24.dp)
     ) {
+        // Iconic YouTube horizontal channel avatar strip
         item {
-            SectionHeader(
-                title = "Creator channels",
-                subtitle = "Explore the independent channels publishing on MyOutlet."
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = ui.creatorSearchQuery,
-                onValueChange = viewModel::updateCreatorSearch,
-                placeholder = { Text("Search channel names, @handles or topics", color = MoMuted) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = MoMuted) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MoAccent,
-                    unfocusedBorderColor = MoLine,
-                    focusedContainerColor = MoInputBg,
-                    unfocusedContainerColor = MoInputBg,
-                    focusedTextColor = MoText,
-                    unfocusedTextColor = MoText
-                ),
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("creator_search_input")
-            )
-        }
-
-        if (filteredChannels.isEmpty()) {
-            item {
-                EmptyPanel(
-                    title = "No matching creators",
-                    message = "Try searching with a different channel name or handle.",
-                    icon = { Icon(Icons.Filled.Groups, contentDescription = null, tint = MoMuted, modifier = Modifier.size(32.dp)) }
-                )
-            }
-        } else {
-            items(filteredChannels, key = { it.id }) { channel ->
-                val isFollowing = memberId != null && ui.db.creatorFollows.any {
-                    it.memberId == memberId && it.creatorChannelId == channel.id
-                }
-                val isOwnChannel = channel.memberId == memberId
-                val mediaCount = ui.db.mediaItems.count {
-                    it.creatorChannelId == channel.id && it.status == "published" && Validation.isMediaRightsCurrent(it)
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MoPanel,
-                    border = BorderStroke(1.dp, MoLine),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("creator_card_${channel.handle}")
-                        .clickable { viewModel.openCreatorProfile(channel.handle) }
+                    .padding(top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column {
-                        Box(
+                    items(stripChannels, key = { it.id }) { ch ->
+                        val selected = selectedChannelId == ch.id
+                        val isFollowed = ch.id in followedIds
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(84.dp)
-                                .background(MoPanel2)
+                                .width(64.dp)
+                                .testTag("creator_avatar_${ch.handle}")
+                                .clickable {
+                                    selectedChannelId = if (selected) null else ch.id
+                                    showAllDirectory = false
+                                }
                         ) {
-                            MyOutletImage(
-                                modelKeyOrUrl = channel.bannerKey,
-                                contentDescription = "${channel.name} banner",
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, MoPanel.copy(alpha = 0.85f))))
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            MyOutletImage(
-                                modelKeyOrUrl = channel.avatarKey,
-                                contentDescription = "${channel.name} avatar",
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(MoPanel2)
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(channel.name, style = MaterialTheme.typography.titleMedium, color = MoText)
-                                Text(
-                                    "@${channel.handle} · $mediaCount published",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MoAccent
+                            Box(modifier = Modifier.size(56.dp)) {
+                                MyOutletImage(
+                                    modelKeyOrUrl = ch.avatarKey,
+                                    contentDescription = ch.name,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(MoPanel2)
+                                        .then(
+                                            if (selected) Modifier.border(2.dp, MoChipActive, CircleShape)
+                                            else Modifier
+                                        )
                                 )
-                                if (channel.description.isNotBlank()) {
-                                    Text(
-                                        channel.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MoMuted,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                if (isFollowed) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .align(Alignment.BottomEnd)
+                                            .clip(CircleShape)
+                                            .background(MoBg)
+                                            .padding(2.dp)
+                                            .clip(CircleShape)
+                                            .background(MoAccent)
                                     )
                                 }
                             }
-                            if (!isOwnChannel) {
-                                FilledTonalButton(
-                                    onClick = { viewModel.toggleFollow(channel.id) },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = if (isFollowing) MoHeroGlow else MoAccent,
-                                        contentColor = if (isFollowing) MoAccent else MoOnAccent
-                                    ),
-                                    modifier = Modifier.testTag("follow_button_${channel.handle}")
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = ch.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) MoText else MoMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = { showAllDirectory = !showAllDirectory },
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .testTag("subscriptions_all_button")
+                ) {
+                    Text(
+                        text = if (showAllDirectory) "Feed" else "All",
+                        color = Color(0xFF3EA6FF),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+            HorizontalDivider(color = MoLine, modifier = Modifier.padding(top = 6.dp))
+        }
+
+        if (showAllDirectory) {
+            items(ui.db.creatorChannels.sortedBy { it.name }, key = { "dir_${it.id}" }) { ch ->
+                val isFollowing = ch.id in followedIds
+                val isOwn = ch.memberId == memberId
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.openCreatorProfile(ch.handle) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    MyOutletImage(
+                        modelKeyOrUrl = ch.avatarKey,
+                        contentDescription = ch.name,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(MoPanel2)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(ch.name, style = MaterialTheme.typography.titleMedium, color = MoText)
+                        Text("@${ch.handle}", style = MaterialTheme.typography.bodySmall, color = MoMuted)
+                    }
+                    if (!isOwn) {
+                        Button(
+                            onClick = { viewModel.toggleFollow(ch.id) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFollowing) MoPanel2 else MoChipActive,
+                                contentColor = if (isFollowing) MoText else MoChipOnActive
+                            ),
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("follow_button_${ch.handle}")
+                        ) {
+                            Text(if (isFollowing) "Subscribed" else "Subscribe", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        } else {
+            // Filter pills (Today / All / Videos / Live)
+            item {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (selectedChannelId == null) MoChipActive else MoPanel2,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .height(32.dp)
+                                .clickable { selectedChannelId = null }
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                Text(
+                                    if (followedIds.isNotEmpty()) "Subscribed" else "All channels",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selectedChannelId == null) MoChipOnActive else MoText
+                                )
+                            }
+                        }
+                    }
+                    selectedChannelId?.let { id ->
+                        channelMap[id]?.let { ch ->
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MoChipActive,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .height(32.dp)
+                                        .clickable { viewModel.openCreatorProfile(ch.handle) }
                                 ) {
-                                    Text(if (isFollowing) "Following" else "Follow")
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                        Text("View ${ch.name}", style = MaterialTheme.typography.labelLarge, color = MoChipOnActive)
+                                    }
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            if (feedItems.isEmpty()) {
+                item {
+                    EmptyPanel(
+                        title = "No videos yet",
+                        message = "Subscribe to creator channels to see their latest uploads here.",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                items(feedItems, key = { it.id }) { item ->
+                    val isSaved = memberId != null && ui.db.watchlist.any { it.memberId == memberId && it.mediaItemId == item.id }
+                    YouTubeVideoItem(
+                        item = item,
+                        channel = channelMap[item.creatorChannelId],
+                        viewCount = metricsMap[item.id]?.playbackStarts ?: 0,
+                        isLive = item.id in liveMediaIds,
+                        isSaved = isSaved,
+                        onSaveWatchlist = { viewModel.toggleWatchlist(item.id) },
+                        onPlayClick = { viewModel.openMedia(item.id) },
+                        onChannelClick = { handle -> viewModel.openCreatorProfile(handle) }
+                    )
                 }
             }
         }
@@ -203,6 +299,10 @@ fun CreatorProfileOverlay(
     }
     val isOwnChannel = channel.memberId == memberId
     val followersCount = ui.db.creatorFollows.count { it.creatorChannelId == channel.id }
+    val metricsMap = remember(ui.db.mediaMetrics) { ui.db.mediaMetrics.associateBy { it.mediaItemId } }
+    val liveMediaIds = remember(ui.db.liveStreams) {
+        ui.db.liveStreams.filter { it.status == "live" }.map { it.mediaItemId }.toSet()
+    }
 
     val mediaList = remember(ui.db.mediaItems, channel.id, ui.selectedRatingFilter, ui.hideUnrated) {
         ui.db.mediaItems
@@ -219,14 +319,14 @@ fun CreatorProfileOverlay(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(bottom = 32.dp)
         ) {
+            // YouTube Channel Banner
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(170.dp)
+                        .height(120.dp)
                 ) {
                     MyOutletImage(
                         modelKeyOrUrl = channel.bannerKey,
@@ -236,87 +336,102 @@ fun CreatorProfileOverlay(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(MoBg.copy(alpha = 0.3f), MoBg)))
+                            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent)))
                     )
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
+                            .padding(4.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close channel", tint = MoText)
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.5f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        }
                     }
                 }
             }
 
+            // Channel Header + Full-width YouTube Subscribe Button
             item {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         MyOutletImage(
                             modelKeyOrUrl = channel.avatarKey,
                             contentDescription = "${channel.name} avatar",
                             modifier = Modifier
-                                .size(68.dp)
+                                .size(64.dp)
                                 .clip(CircleShape)
                                 .background(MoPanel2)
                         )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(channel.name, style = MaterialTheme.typography.headlineMedium, color = MoText)
+                            Text("@${channel.handle}", style = MaterialTheme.typography.bodySmall, color = MoText)
                             Text(
-                                "@${channel.handle} · $followersCount follower${if (followersCount == 1) "" else "s"}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MoAccent
+                                "$followersCount subscribers · ${mediaList.size} videos",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MoMuted
                             )
-                        }
-                        if (!isOwnChannel) {
-                            Button(
-                                onClick = { viewModel.toggleFollow(channel.id) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isFollowing) MoPanel2 else MoAccent,
-                                    contentColor = if (isFollowing) MoText else MoOnAccent
-                                )
-                            ) {
-                                Text(if (isFollowing) "Following" else "Follow")
-                            }
                         }
                     }
 
                     if (channel.description.isNotBlank()) {
-                        Text(channel.description, style = MaterialTheme.typography.bodyLarge, color = MoLeadText)
+                        Text(channel.description, style = MaterialTheme.typography.bodyMedium, color = MoMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     if (channel.websiteUrl.isNotBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Filled.Language, contentDescription = null, tint = MoAccent, modifier = Modifier.size(16.dp))
-                            Text(channel.websiteUrl, style = MaterialTheme.typography.bodySmall, color = MoMuted)
+                        Text(channel.websiteUrl, style = MaterialTheme.typography.bodySmall, color = Color(0xFF3EA6FF))
+                    }
+
+                    if (!isOwnChannel) {
+                        Button(
+                            onClick = { viewModel.toggleFollow(channel.id) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isFollowing) MoPanel2 else MoChipActive,
+                                contentColor = if (isFollowing) MoText else MoChipOnActive
+                            ),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (isFollowing) "Subscribed" else "Subscribe",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
                         }
                     }
-                    HorizontalDivider(color = MoLine, modifier = Modifier.padding(top = 6.dp))
-                    Text("Published media (${mediaList.size})", style = MaterialTheme.typography.titleLarge, color = MoText)
                 }
+                HorizontalDivider(color = MoLine)
             }
 
             if (mediaList.isEmpty()) {
                 item {
                     EmptyPanel(
-                        title = "No published media yet",
-                        message = "This channel has no verified worldwide items matching your current rating filter.",
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        title = "No published videos",
+                        message = "This channel has no verified worldwide items matching your rating preference.",
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             } else {
                 items(mediaList, key = { it.id }) { item ->
-                    MediaCard(
+                    val isSaved = memberId != null && ui.db.watchlist.any { it.memberId == memberId && it.mediaItemId == item.id }
+                    YouTubeVideoItem(
                         item = item,
                         channel = channel,
-                        isLive = item.contentType == "livestream",
-                        onPlayClick = { viewModel.openMedia(item.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        viewCount = metricsMap[item.id]?.playbackStarts ?: 0,
+                        isLive = item.id in liveMediaIds,
+                        isSaved = isSaved,
+                        onSaveWatchlist = { viewModel.toggleWatchlist(item.id) },
+                        onPlayClick = { viewModel.openMedia(item.id) }
                     )
                 }
             }

@@ -8,16 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val MyOutletDarkColorScheme = darkColorScheme(
-    primary = MoAccent,
-    onPrimary = MoOnAccent,
+    primary = MoChipActive,
+    onPrimary = MoChipOnActive,
     primaryContainer = MoHeroGlow,
     onPrimaryContainer = MoAccent,
     secondary = MoPanel2,
     onSecondary = MoText,
     secondaryContainer = MoPanel2,
-    onSecondaryContainer = MoAccent,
-    tertiary = MoWarning,
-    onTertiary = MoBg,
+    onSecondaryContainer = MoText,
+    tertiary = MoAccent,
+    onTertiary = MoOnAccent,
     background = MoBg,
     onBackground = MoText,
     surface = MoPanel,
@@ -32,9 +32,9 @@ private val MyOutletDarkColorScheme = darkColorScheme(
 
 val MyOutletShapes = Shapes(
     small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable

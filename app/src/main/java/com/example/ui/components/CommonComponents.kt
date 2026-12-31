@@ -1,23 +1,18 @@
 package com.example.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -62,18 +57,34 @@ fun MyOutletImage(
     )
 }
 
+/**
+ * YouTube-style brand lockup: compact rounded red/mint play badge + bold tight MyOutlet wordmark
+ */
 @Composable
 fun BrandWordmark(modifier: Modifier = Modifier) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+    ) {
+        Surface(
+            shape = RoundedCornerShape(7.dp),
+            color = MoLiveRed,
+            modifier = Modifier.size(width = 28.dp, height = 20.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
         Text(
-            text = "My",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+            text = "MyOutlet",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = MoText
-        )
-        Text(
-            text = "Outlet",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-            color = MoAccent
         )
     }
 }
@@ -82,30 +93,29 @@ fun BrandWordmark(modifier: Modifier = Modifier) {
 fun StatusPill(
     label: String,
     containerColor: Color = MoPanel2,
-    contentColor: Color = MoAccent,
+    contentColor: Color = MoText,
     showDot: Boolean = false
 ) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.25f))
+        shape = RoundedCornerShape(4.dp),
+        color = containerColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (showDot) {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(5.dp)
                         .clip(CircleShape)
                         .background(contentColor)
                 )
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = contentColor,
                 maxLines = 1
             )
@@ -113,170 +123,351 @@ fun StatusPill(
     }
 }
 
+/**
+ * Authentic YouTube-style full-bleed video feed item:
+ * Edge-to-edge 16:9 thumbnail + bottom-right duration or red LIVE badge +
+ * compact 36dp circular avatar + 2-line title + single metadata line + 3-dot overflow menu.
+ */
 @Composable
-fun MediaCard(
+fun YouTubeVideoItem(
     item: MediaItem,
     channel: CreatorChannel?,
+    viewCount: Int = 0,
     isLive: Boolean = false,
     progressFraction: Float? = null,
     onPlayClick: () -> Unit,
     onChannelClick: ((String) -> Unit)? = null,
+    onSaveWatchlist: (() -> Unit)? = null,
+    isSaved: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MoPanel,
-        border = BorderStroke(1.dp, MoLine),
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
+            .background(MoBg)
             .testTag("media_card_${item.id}")
             .clickable(onClick = onPlayClick)
     ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .background(MoPanel2)
-            ) {
-                MyOutletImage(
-                    modelKeyOrUrl = item.thumbnailKey,
-                    contentDescription = item.title,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
+        // Full-bleed 16:9 thumbnail
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(MoPanel)
+        ) {
+            MyOutletImage(
+                modelKeyOrUrl = item.thumbnailKey,
+                contentDescription = item.title,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Bottom-right duration / LIVE badge (classic YouTube style)
+            if (isLive) {
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = MoLiveRed,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.65f to Color.Transparent,
-                                1f to MoBg.copy(alpha = 0.72f)
-                            )
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Sensors,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
                         )
-                )
+                        Text(
+                            text = "LIVE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+            } else {
                 Row(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isLive) {
-                        StatusPill("LIVE", containerColor = MoLiveRed.copy(alpha = 0.92f), contentColor = Color.White, showDot = true)
-                    } else {
-                        val icon = if (item.contentType == "audio") Icons.Filled.Audiotrack else Icons.Filled.PlayArrow
+                    if (item.contentType == "audio") {
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MoBg.copy(alpha = 0.78f),
-                            border = BorderStroke(1.dp, MoLine)
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color.Black.copy(alpha = 0.82f)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(icon, contentDescription = null, tint = MoAccent, modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = item.contentType.replaceFirstChar { it.uppercase() },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MoText
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Filled.Headphones,
+                                contentDescription = "Audio",
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .padding(horizontal = 5.dp, vertical = 3.dp)
+                                    .size(12.dp)
+                            )
                         }
                     }
-                    StatusPill(
-                        label = item.contentRating,
-                        containerColor = MoBg.copy(alpha = 0.78f),
-                        contentColor = MoText
-                    )
-                }
-
-                if (!isLive && item.durationSeconds > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MoBg.copy(alpha = 0.85f),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                    ) {
-                        Text(
-                            text = Validation.formatDuration(item.durationSeconds),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MoText,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                    if (item.durationSeconds > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color.Black.copy(alpha = 0.82f)
+                        ) {
+                            Text(
+                                text = Validation.formatDuration(item.durationSeconds),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
-                }
-
-                if (progressFraction != null && progressFraction > 0f) {
-                    LinearProgressIndicator(
-                        progress = { progressFraction.coerceIn(0f, 1f) },
-                        color = MoAccent,
-                        trackColor = MoLine,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .align(Alignment.BottomCenter)
-                    )
                 }
             }
 
+            // Watch progress red bar along bottom edge (classic YouTube resume bar)
+            if (progressFraction != null && progressFraction > 0f) {
+                LinearProgressIndicator(
+                    progress = { progressFraction.coerceIn(0f, 1f) },
+                    color = MoLiveRed,
+                    trackColor = Color.White.copy(alpha = 0.25f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .align(Alignment.BottomCenter)
+                )
+            }
+        }
+
+        // Compact YouTube metadata row below thumbnail
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(MoPanel2)
+                    .clickable(enabled = channel != null && onChannelClick != null) {
+                        if (channel != null) onChannelClick?.invoke(channel.handle)
+                    }
+            ) {
+                MyOutletImage(
+                    modelKeyOrUrl = channel?.avatarKey ?: item.thumbnailKey,
+                    contentDescription = channel?.name ?: "Creator avatar",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = MoText,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
+                val metaParts = buildList {
+                    if (channel != null) add(channel.name)
+                    if (viewCount > 0) add("$viewCount views")
+                    add(item.contentRating)
+                    add(Validation.formatRelativeTime(item.publishedAt ?: item.submittedAt))
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (channel != null) {
-                        Text(
-                            text = channel.name,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MoAccent,
-                            modifier = if (onChannelClick != null) {
-                                Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clickable { onChannelClick(channel.handle) }
-                            } else Modifier
-                        )
-                        Text("·", color = MoMuted, style = MaterialTheme.typography.bodySmall)
-                    }
                     Text(
-                        text = item.category,
+                        text = metaParts.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MoMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (item.rightsVerified) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = "Verified worldwide rights",
-                            tint = MoAccent,
-                            modifier = Modifier.size(13.dp)
+                            tint = MoMuted,
+                            modifier = Modifier.size(12.dp)
                         )
                     }
                 }
+            }
 
-                if (item.description.isNotBlank()) {
-                    Text(
-                        text = item.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MoLeadText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.testTag("more_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "More options",
+                        tint = MoText,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    containerColor = MoPanel
+                ) {
+                    if (onSaveWatchlist != null) {
+                        DropdownMenuItem(
+                            text = { Text(if (isSaved) "Remove from Watch later" else "Save to Watch later", color = MoText) },
+                            leadingIcon = {
+                                Icon(
+                                    if (isSaved) Icons.Filled.BookmarkRemove else Icons.Filled.BookmarkBorder,
+                                    contentDescription = null,
+                                    tint = MoText
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onSaveWatchlist()
+                            }
+                        )
+                    }
+                    if (channel != null && onChannelClick != null) {
+                        DropdownMenuItem(
+                            text = { Text("Go to channel", color = MoText) },
+                            leadingIcon = {
+                                Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = MoText)
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onChannelClick(channel.handle)
+                            }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Play", color = MoText) },
+                        leadingIcon = { Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MoText) },
+                        onClick = {
+                            menuExpanded = false
+                            onPlayClick()
+                        }
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Compact horizontal row video item (used in Up Next, History, Watchlist, Search results)
+ */
+@Composable
+fun CompactVideoRow(
+    item: MediaItem,
+    channel: CreatorChannel?,
+    viewCount: Int = 0,
+    isLive: Boolean = false,
+    progressFraction: Float? = null,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .width(148.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MoPanel)
+        ) {
+            MyOutletImage(
+                modelKeyOrUrl = item.thumbnailKey,
+                contentDescription = item.title,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (isLive) {
+                Surface(
+                    shape = RoundedCornerShape(3.dp),
+                    color = MoLiveRed,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                ) {
+                    Text(
+                        "LIVE",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
+            } else if (item.durationSeconds > 0) {
+                Surface(
+                    shape = RoundedCornerShape(3.dp),
+                    color = Color.Black.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                ) {
+                    Text(
+                        Validation.formatDuration(item.durationSeconds),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
+            }
+            if (progressFraction != null && progressFraction > 0f) {
+                LinearProgressIndicator(
+                    progress = { progressFraction.coerceIn(0f, 1f) },
+                    color = MoLiveRed,
+                    trackColor = Color.White.copy(alpha = 0.25f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .align(Alignment.BottomCenter)
+                )
+            }
+        }
+
+        Spacer(Modifier.width(10.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = MoText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (channel != null) {
+                Text(channel.name, style = MaterialTheme.typography.bodySmall, color = MoMuted, maxLines = 1)
+            }
+            val meta = if (viewCount > 0) "$viewCount views · ${item.contentRating}" else item.contentRating
+            Text(meta, style = MaterialTheme.typography.bodySmall, color = MoMuted, maxLines = 1)
+        }
+
+        if (trailing != null) {
+            trailing()
         }
     }
 }
@@ -290,19 +481,19 @@ fun SectionHeader(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = MoText
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MoMuted
                 )
             }
@@ -324,9 +515,8 @@ fun EmptyPanel(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MoPanel.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MoLine),
+        shape = RoundedCornerShape(12.dp),
+        color = MoPanel,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -349,17 +539,16 @@ fun StudioCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MoPanel,
-        border = BorderStroke(1.dp, MoLine),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, color = MoText)
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = MoText)
                 if (!subtitle.isNullOrBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MoMuted)
                 }
