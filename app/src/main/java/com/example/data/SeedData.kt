@@ -1,7 +1,7 @@
 package com.example.data
 
 object SeedData {
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     fun initial(): AppDatabaseState {
         val now = System.currentTimeMillis()
@@ -109,14 +109,14 @@ object SeedData {
             ),
             MediaItem(
                 id = "med_03",
-                title = "AstralSync Live — Broadcast & SilentGround Requests",
-                description = "Daily live stream with creator Q&A and audience SilentGround song requests queued in order.",
+                title = "Community Live Stream & SilentGround Requests",
+                description = "Live broadcast with creator Q&A and SilentGround song requests.",
                 mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
                 thumbnailKey = "live",
                 contentType = "livestream",
                 contentRating = "TV-G",
                 category = "Live",
-                tags = listOf("live", "astralsync", "silentground"),
+                tags = listOf("live", "silentground"),
                 language = "en",
                 durationSeconds = 0,
                 rightsVerified = true,
@@ -221,7 +221,7 @@ object SeedData {
         val rightsRecords = listOf(
             RightsRecord("rr_01", "med_01", SessionRole.CREATOR.memberId!!, "original_work", "Jelly & Peanut Productions", "Original PB&J series production.", listOf("WORLDWIDE"), now - 8 * day, null, "https://japbstudios.wixsite.com/myoutlet", "verified", now - 8 * day, now - 7 * day, SessionRole.SITE_OWNER.memberId!!, "Verified worldwide rights."),
             RightsRecord("rr_02", "med_02", "member_creator_02", "original_work", "Creespyracies", "Original mixed-media series.", listOf("WORLDWIDE"), now - 7 * day, now + 180 * day, "", "verified", now - 7 * day, now - 6 * day, SessionRole.SITE_OWNER.memberId!!, "Verified."),
-            RightsRecord("rr_03", "med_03", "member_creator_03", "original_work", "Jenny Potter", "Approved AstralSync live broadcast.", listOf("WORLDWIDE"), now - 2 * day, now + 90 * day, "", "verified", now - 2 * day, now - hour, SessionRole.SITE_OWNER.memberId!!, "Approved for live."),
+            RightsRecord("rr_03", "med_03", "member_creator_03", "original_work", "Jenny Potter", "Approved live broadcast.", listOf("WORLDWIDE"), now - 2 * day, now + 90 * day, "", "verified", now - 2 * day, now - hour, SessionRole.SITE_OWNER.memberId!!, "Approved for live."),
             RightsRecord("rr_04", "med_04", SessionRole.CREATOR.memberId!!, "original_work", "Jelly & Peanut Productions", "Original O.M.G. storyboard.", listOf("WORLDWIDE"), now - 6 * day, null, "", "verified", now - 6 * day, now - 5 * day, SessionRole.SITE_OWNER.memberId!!, "Verified."),
             RightsRecord("rr_05", "med_05", SessionRole.CREATOR.memberId!!, "original_work", "Jelly & Peanut Productions", "Original WaveWeaver story adaptation.", listOf("WORLDWIDE"), now - 5 * day, null, "", "verified", now - 5 * day, now - 4 * day, SessionRole.SITE_OWNER.memberId!!, "Verified."),
             RightsRecord("rr_06", "med_06", "member_p09", "commissioned", "Prattsville Art Center & Residency", "Live parlour session cleared worldwide.", listOf("WORLDWIDE"), now - 4 * day, null, "", "verified", now - 4 * day, now - 3 * day, SessionRole.SITE_OWNER.memberId!!, "Verified."),
@@ -231,14 +231,14 @@ object SeedData {
         val liveStreams = listOf(
             LiveStream(
                 id = "live_01",
-                streamPath = "astralsync-live-01",
-                streamKeyHash = "sha256_redacted_astralsync_01",
+                streamPath = "live-stream-01",
+                streamKeyHash = "sha256_redacted_live_01",
                 creatorChannelId = "ch_jenny_potter",
                 creatorMemberId = "member_creator_03",
                 mediaItemId = "med_03",
                 status = "live",
                 protocol = "RTMPS",
-                ingestUrl = "rtmps://mediamtx-production-61fdcd13.up.railway.app/live/astralsync-live-01",
+                ingestUrl = "rtmps://mediamtx-production-61fdcd13.up.railway.app/live/live-stream-01",
                 createdAt = now - 2 * hour,
                 startedAt = now - hour,
                 updatedAt = now - hour,
@@ -250,7 +250,7 @@ object SeedData {
         )
 
         val chatMessages = listOf(
-            LiveChatMessage("chat_01", "live_01", "med_03", "ch_jenny_potter", "member_creator_03", "Jenny Potter", "Welcome to AstralSync live! Request tracks from SilentGround anytime.", "published", now - 40 * 60_000L),
+            LiveChatMessage("chat_01", "live_01", "med_03", "ch_jenny_potter", "member_creator_03", "Jenny Potter", "Welcome to the live stream! Request tracks from SilentGround anytime.", "published", now - 40 * 60_000L),
             LiveChatMessage("chat_02", "live_01", "med_03", "ch_jenny_potter", SessionRole.CREATOR.memberId!!, "JAPStudios", "Daily Shorts drop at 16:00 and edited videos Saturdays at 12:00!", "published", now - 15 * 60_000L),
             LiveChatMessage("chat_03", "live_01", "med_03", "ch_jenny_potter", "member_creator_02", "Creespyracies", "Beach Falls Archive Case 02 edit is almost ready.", "published", now - 6 * 60_000L)
         )
@@ -260,7 +260,7 @@ object SeedData {
             NoiseGroundTrack("sg_02", "Milkshake Parlour Rag", "The Shakespearience", "Playful upright piano & brass.", "Performance"),
             NoiseGroundTrack("sg_03", "Grimwald Woods", "Jelly & Peanut Productions", "Whimsical mystery instrumental.", "Animation"),
             NoiseGroundTrack("sg_04", "Oh My Gawd! (Main Riff)", "JAPStudios", "Noir bassline detective cue.", "Comedy"),
-            NoiseGroundTrack("sg_05", "AstralSync Midnight", "Channel Zero", "Chill late-night ambient loop.", "Ambient"),
+            NoiseGroundTrack("sg_05", "Midnight Ambient", "Channel Zero", "Chill late-night ambient loop.", "Ambient"),
             NoiseGroundTrack("sg_06", "PB&J Road Trip", "JAPStudios", "Upbeat acoustic guitar quest cue.", "Acoustic")
         )
 
@@ -291,7 +291,7 @@ object SeedData {
         val comments = listOf(
             MediaComment("cmt_01", "med_01", "member_viewer_01", "Alex Rivera", "Can't wait for the full PB&J episode!", "published", now - 90 * 60_000L, now - 90 * 60_000L),
             MediaComment("cmt_02", "med_02", SessionRole.CREATOR.memberId!!, "JAPStudios", "The pyramid companion steals every scene.", "published", now - 4 * hour, now - 4 * hour),
-            MediaComment("cmt_pending_01", "med_01", "member_viewer_02", "Jordan Cole", "Edited comment: is the Saturday 12:00 edit airing on AstralSync too?", "pending_review", now - 3 * hour, now - hour)
+            MediaComment("cmt_pending_01", "med_01", "member_viewer_02", "Jordan Cole", "Edited comment: is the Saturday 12:00 edit going up this weekend?", "pending_review", now - 3 * hour, now - hour)
         )
 
         val likes = listOf(
@@ -341,7 +341,7 @@ object SeedData {
         val notifications = listOf(
             NotificationItem("notif_01", "follow:ch_japstudios:member_viewer_01", SessionRole.CREATOR.memberId!!, "member_viewer_01", "new_follower", creatorChannelId = "ch_japstudios", sourceId = "follow_seed_01", message = "Alex Rivera subscribed to JAPStudios.", createdAt = now - 8 * day),
             NotificationItem("notif_02", "comment:med_01:cmt_01", SessionRole.CREATOR.memberId!!, "member_viewer_01", "new_comment", mediaItemId = "med_01", creatorChannelId = "ch_japstudios", sourceId = "cmt_01", message = "New comment on \"PB&J — Quest for the Lost Compass\".", createdAt = now - 90 * 60_000L),
-            NotificationItem("notif_03", "live:live_01:${SessionRole.CREATOR.memberId}", SessionRole.CREATOR.memberId!!, "member_creator_03", "new_live_stream", mediaItemId = "med_03", creatorChannelId = "ch_jenny_potter", sourceId = "live_01", message = "Jenny Potter is live: AstralSync Live — Broadcast & SilentGround Requests.", createdAt = now - hour)
+            NotificationItem("notif_03", "live:live_01:${SessionRole.CREATOR.memberId}", SessionRole.CREATOR.memberId!!, "member_creator_03", "new_live_stream", mediaItemId = "med_03", creatorChannelId = "ch_jenny_potter", sourceId = "live_01", message = "Jenny Potter is live: Community Live Stream & SilentGround Requests.", createdAt = now - hour)
         )
 
         val uploads = listOf(
