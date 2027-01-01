@@ -153,35 +153,29 @@ fun YouTubeChip(
 }
 
 /**
- * Authentic YouTube-style brand lockup: red rounded play badge + bold tight MyOutlet wordmark.
+ * MyOutlet brand lockup using the app's icon mark and bold MyOutlet wordmark.
  */
 @Composable
 fun BrandWordmark(modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
     ) {
-        Surface(
-            shape = RoundedCornerShape(7.dp),
-            color = MoLiveRed,
-            modifier = Modifier.size(width = 28.dp, height = 20.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
+        androidx.compose.foundation.Image(
+            painter = painterResource(R.drawable.ic_launcher_art),
+            contentDescription = "MyOutlet logo",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(7.dp))
+        )
         Text(
             text = "MyOutlet",
             fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
-            letterSpacing = (-0.8).sp,
+            letterSpacing = (-0.6).sp,
             color = MoText
         )
     }
