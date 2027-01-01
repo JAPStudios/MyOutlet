@@ -48,7 +48,11 @@ class MyOutletViewModel(application: Application) : AndroidViewModel(application
                     current.copy(
                         db = db,
                         isLoaded = true,
-                        selectedRatingFilter = if (!current.isLoaded && db.activeRole.isSignedIn) pref.maxContentRating else current.selectedRatingFilter,
+                        selectedRatingFilter = if (!current.isLoaded && db.activeRole.isSignedIn && pref.maxContentRating != "TV-MA") {
+                            pref.maxContentRating
+                        } else {
+                            current.selectedRatingFilter
+                        },
                         hideUnrated = if (!current.isLoaded && db.activeRole.isSignedIn) pref.hideUnrated else current.hideUnrated
                     )
                 }
@@ -71,10 +75,11 @@ class MyOutletViewModel(application: Application) : AndroidViewModel(application
     fun updateRatingFilter(rating: String) {
         _ui.update { it.copy(selectedRatingFilter = rating) }
         val role = _ui.value.db.activeRole
-        if (role.isSignedIn && rating in ContentRatings.ordered) {
+        if (role.isSignedIn) {
+            val savedRating = if (rating in ContentRatings.ordered) rating else "TV-MA"
             runAction {
-                repository.saveViewingPreferences(rating, _ui.value.hideUnrated)
-                "Content-rating preference saved ($rating)."
+                repository.saveViewingPreferences(savedRating, _ui.value.hideUnrated)
+                if (rating == "all") "Rating filter cleared." else "Content-rating preference saved ($rating)."
             }
         }
     }
