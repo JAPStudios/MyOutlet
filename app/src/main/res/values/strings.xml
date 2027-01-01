@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyOutlet</string>
+    <string name="tagline">Watch · Listen · Create</string>
+    <string name="hero_headline">A better place for audiovisual content.</string>
+    <string name="hero_lead">Discover videos, audio and live broadcasts in a creator-focused space built around stronger content standards, clear ratings and direct audience support.</string>
+    <string name="rating_note">Ratings are creator-supplied content classifications. The selector filters displayed items; it does not verify a viewer\'s age.</string>
+    <string name="footer_copy">MyOutlet · Audiovisual publishing, streaming and creator channels</string>
+    <string name="action_explore">Explore content</string>
+    <string name="action_watch_live">Watch live</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_creators">Creators</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_studio">Studio</string>
+</resources>
